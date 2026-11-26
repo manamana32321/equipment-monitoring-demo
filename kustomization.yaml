@@ -6,6 +6,9 @@ resources:
   - k8s/simulator-service.yaml
   - k8s/prometheus-deployment.yaml
   - k8s/prometheus-service.yaml
+  - k8s/alertmanager-deployment.yaml
+  - k8s/alertmanager-service.yaml
+  - k8s/alertmanager-sealedsecret.yaml
   - k8s/grafana-deployment.yaml
   - k8s/grafana-service.yaml
   - k8s/ingress.yaml
@@ -15,6 +18,9 @@ configMapGenerator:
     files:
       - prometheus/prometheus.yml
       - prometheus/rules.yml
+  - name: scrubber-demo-alertmanager-config
+    files:
+      - alertmanager/alertmanager.yml
   - name: scrubber-demo-grafana-datasource
     files:
       - grafana/provisioning/datasources/prometheus.yml

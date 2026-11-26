@@ -1,5 +1,6 @@
 .env
 .env.local
+alertmanager/secret/webhook-url
 .tmp/
 __pycache__/
 *.pyc
