@@ -13,6 +13,7 @@ receivers:
     slack_configs:
       - api_url_file: /etc/alertmanager/secret/webhook-url
         send_resolved: true
+        color: '{{ if eq .Status "firing" }}#E01E5A{{ else }}#2EB67D{{ end }}'
         title: '{{ if eq .Status "firing" }}🔴{{ else }}✅{{ end }} [{{ .Status | toUpper }}] {{ .CommonLabels.alertname }}'
         text: |-
           {{ range .Alerts }}*{{ .Annotations.summary }}*
