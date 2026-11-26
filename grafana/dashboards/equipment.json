@@ -65,10 +65,10 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "압력 (kPa) — 기준 5",
+      "title": "압력 (torr) — 기준 5",
       "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "equipment_pressure_kpa", "legendFormat": "{{equipment}}" }],
+      "targets": [{ "refId": "A", "expr": "equipment_pressure_torr", "legendFormat": "{{equipment}}" }],
       "fieldConfig": {
         "defaults": {
           "unit": "none",

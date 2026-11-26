@@ -19,7 +19,7 @@ BASE = {
     "cooling": (300.0, 5.0),
 }
 
-pressure = Gauge("equipment_pressure_kpa", "Chamber pressure (kPa)", ["equipment"])
+pressure = Gauge("equipment_pressure_torr", "Chamber pressure (torr)", ["equipment"])
 temperature = Gauge("equipment_temperature_celsius", "Combustion chamber temperature (C)", ["equipment"])
 lng_flow = Gauge("equipment_lng_flow_m3h", "LNG flow (m3/h)", ["equipment"])
 cooling = Gauge("equipment_cooling_water_flow_lpm", "Cooling water flow (L/min)", ["equipment"])

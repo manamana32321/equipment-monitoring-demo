@@ -11,13 +11,13 @@ groups:
           description: "{{ $labels.equipment }} 가동 신호가 끊겼습니다. 즉시 현장 확인이 필요합니다."
 
       - alert: PressureHigh
-        expr: equipment_pressure_kpa > 5
+        expr: equipment_pressure_torr > 5
         for: 20s
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.equipment }} 압력 상한 초과"
-          description: "현재 압력 {{ $value | printf \"%.2f\" }} kPa (기준 5 kPa). 정지 전에 점검하세요."
+          description: "현재 압력 {{ $value | printf \"%.2f\" }} torr (기준 5 torr). 정지 전에 점검하세요."
 
       - alert: TemperatureHigh
         expr: equipment_temperature_celsius > 850
