@@ -1,0 +1,47 @@
+groups:
+  - name: equipment
+    rules:
+      - alert: EquipmentStopped
+        expr: equipment_running == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.equipment }} 설비 정지"
+          description: "{{ $labels.equipment }} 가동 신호가 끊겼습니다. 즉시 현장 확인이 필요합니다."
+
+      - alert: PressureHigh
+        expr: equipment_pressure_kpa > 5
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.equipment }} 압력 상한 초과"
+          description: "현재 압력 {{ $value | printf \"%.2f\" }} kPa (기준 5 kPa). 정지 전에 점검하세요."
+
+      - alert: TemperatureHigh
+        expr: equipment_temperature_celsius > 850
+        for: 20s
+        labels:
+          severity: warning
+        annotations:
+          summary: "{{ $labels.equipment }} 온도 상한 초과"
+          description: "현재 온도 {{ $value | printf \"%.0f\" }}°C (기준 850°C). 냉각수 유량을 확인하세요."
+
+      - alert: MaintenanceOverdue
+        expr: (time() - equipment_last_maintenance_timestamp_seconds) / 86400 > 90
+        for: 1m
+        labels:
+          severity: info
+        annotations:
+          summary: "{{ $labels.equipment }} 정비 주기 초과"
+          description: "마지막 정비 후 {{ $value | printf \"%.0f\" }}일 경과 (기준 90일). 예방 정비 대상입니다."
+
+      - alert: DataCollectionDown
+        expr: up{job="equipment"} == 0
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "설비 데이터 수집 끊김"
+          description: "{{ $labels.instance }} 에서 데이터를 받지 못하고 있습니다."

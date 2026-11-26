@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+
+resources:
+  - k8s/simulator-deployment.yaml
+  - k8s/simulator-service.yaml
+  - k8s/prometheus-deployment.yaml
+  - k8s/prometheus-service.yaml
+  - k8s/grafana-deployment.yaml
+  - k8s/grafana-service.yaml
+  - k8s/ingress.yaml
+
+configMapGenerator:
+  - name: scrubber-demo-prometheus-config
+    files:
+      - prometheus/prometheus.yml
+      - prometheus/rules.yml
+  - name: scrubber-demo-grafana-datasource
+    files:
+      - grafana/provisioning/datasources/prometheus.yml
+  - name: scrubber-demo-grafana-dashboard-provider
+    files:
+      - provider.yml=grafana/provisioning/dashboards/provider.yml
+  - name: scrubber-demo-grafana-dashboards
+    files:
+      - grafana/dashboards/equipment.json
+
+generatorOptions:
+  disableNameSuffixHash: true

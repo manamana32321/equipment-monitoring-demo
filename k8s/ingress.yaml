@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: grafana
+  labels:
+    app.kubernetes.io/name: grafana
+    app.kubernetes.io/part-of: scrubber-demo
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt-dns01
+    # Authentik forward-auth gate — only members of the scrubber-demo group pass.
+    traefik.ingress.kubernetes.io/router.middlewares: authentik-authentik-forwardauth@kubernetescrd
+spec:
+  ingressClassName: traefik
+  rules:
+    - host: scrubber-demo.json-server.win
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: grafana
+                port:
+                  number: 3000
+  tls:
+    - secretName: scrubber-demo-tls
+      hosts:
+        - scrubber-demo.json-server.win
