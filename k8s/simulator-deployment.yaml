@@ -22,7 +22,7 @@ spec:
         kubernetes.io/arch: amd64
       containers:
         - name: simulator
-          image: ghcr.io/manamana32321/scrubber-demo-simulator:latest
+          image: ghcr.io/manamana32321/equipment-monitoring-demo:latest
           imagePullPolicy: Always
           ports:
             - containerPort: 8000
