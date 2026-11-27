@@ -65,18 +65,18 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "압력 (torr) — 기준 5",
+      "title": "압력 (torr) — 인렛 경고770/알람790, 챔버·이그저스트 경고758/알람759",
       "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "equipment_pressure_torr", "legendFormat": "{{equipment}}" }],
+      "targets": [
+        { "refId": "A", "expr": "equipment_inlet_pressure_torr", "legendFormat": "인렛 {{equipment}}" },
+        { "refId": "B", "expr": "equipment_chamber_pressure_torr", "legendFormat": "챔버 {{equipment}}" },
+        { "refId": "C", "expr": "equipment_exhaust_pressure_torr", "legendFormat": "이그저스트 {{equipment}}" }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "none",
-          "custom": { "thresholdsStyle": { "mode": "line+area" } },
-          "thresholds": { "mode": "absolute", "steps": [
-            { "color": "transparent", "value": null },
-            { "color": "red", "value": 5 }
-          ] }
+          "decimals": 1
         }
       }
     },

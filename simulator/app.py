@@ -13,13 +13,17 @@ EQUIPMENT = [f"scrubber-{i:02d}" for i in range(1, 6)]
 FAULT_TYPES = ("pressure", "temperature", "stop")
 
 BASE = {
-    "pressure": (4.0, 0.08),
+    "inlet_pressure": (759.5, 3.0),
+    "chamber_pressure": (755.5, 0.6),
+    "exhaust_pressure": (755.5, 0.6),
     "temperature": (780.0, 4.0),
     "lng_flow": (120.0, 2.0),
     "cooling": (300.0, 5.0),
 }
 
-pressure = Gauge("equipment_pressure_torr", "Chamber pressure (torr)", ["equipment"])
+inlet_pressure = Gauge("equipment_inlet_pressure_torr", "Inlet pressure (torr)", ["equipment"])
+chamber_pressure = Gauge("equipment_chamber_pressure_torr", "Chamber pressure (torr)", ["equipment"])
+exhaust_pressure = Gauge("equipment_exhaust_pressure_torr", "Exhaust pressure (torr)", ["equipment"])
 temperature = Gauge("equipment_temperature_celsius", "Combustion chamber temperature (C)", ["equipment"])
 lng_flow = Gauge("equipment_lng_flow_m3h", "LNG flow (m3/h)", ["equipment"])
 cooling = Gauge("equipment_cooling_water_flow_lpm", "Cooling water flow (L/min)", ["equipment"])
@@ -46,17 +50,21 @@ def tick():
         for e, s in state.items():
             fault = s["fault"]
             if fault in ("pressure", "temperature"):
-                s["drift"] += 0.1 if fault == "pressure" else 6.0
+                s["drift"] += 3.0 if fault == "pressure" else 6.0
 
             if fault == "stop":
                 running.labels(e).set(0)
-                pressure.labels(e).set(random.gauss(0.2, 0.02))
-                temperature.labels(e).set(random.gauss(60.0, 2.0))
                 lng_flow.labels(e).set(0)
+                inlet_pressure.labels(e).set(noisy("inlet_pressure"))
+                chamber_pressure.labels(e).set(noisy("chamber_pressure"))
+                exhaust_pressure.labels(e).set(noisy("exhaust_pressure"))
+                temperature.labels(e).set(random.gauss(60.0, 2.0))
                 cooling.labels(e).set(random.gauss(40.0, 2.0))
             else:
                 running.labels(e).set(1)
-                pressure.labels(e).set(noisy("pressure") + (s["drift"] if fault == "pressure" else 0))
+                inlet_pressure.labels(e).set(noisy("inlet_pressure") + (s["drift"] if fault == "pressure" else 0))
+                chamber_pressure.labels(e).set(noisy("chamber_pressure"))
+                exhaust_pressure.labels(e).set(noisy("exhaust_pressure"))
                 temperature.labels(e).set(noisy("temperature") + (s["drift"] if fault == "temperature" else 0))
                 lng_flow.labels(e).set(noisy("lng_flow"))
                 cooling.labels(e).set(noisy("cooling") - (s["drift"] * 0.5 if fault == "temperature" else 0))
