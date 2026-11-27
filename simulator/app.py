@@ -7,65 +7,73 @@ from urllib.parse import parse_qs, urlparse
 
 from prometheus_client import CONTENT_TYPE_LATEST, Gauge, generate_latest
 
+from spec import SPEC
+
 DAY = 86400
 TICK_SECONDS = 5
-EQUIPMENT = [f"burnwet-{i:02d}" for i in range(1, 6)]
-FAULT_TYPES = ("pressure", "temperature", "stop")
+FAULT_TYPES = ("pressure", "temperature", "lowflow", "stop")
 
-BASE = {
-    "inlet_pressure": (757.0, 2.5),
-    "chamber_pressure": (753.5, 1.5),
-    "wettank_temp": (35.0, 8.0),
-    "exhaust_temp": (22.0, 4.0),
-    "lng_flow": (120.0, 2.0),
-}
+# 센서별 게이지 (타입 간 같은 센서는 공유, equipment+type 라벨로 구분)
+sensor_keys = sorted({k for t in SPEC.values() for k in t["sensors"]})
+gauges = {k: Gauge(f"equipment_{k}", k, ["equipment", "type"]) for k in sensor_keys}
+running = Gauge("equipment_running", "1 = running, 0 = stopped", ["equipment", "type"])
+last_maint = Gauge("equipment_last_maintenance_timestamp_seconds", "Unix time of last maintenance", ["equipment", "type"])
 
-inlet_pressure = Gauge("equipment_inlet_pressure_torr", "Inlet pressure (torr)", ["equipment"])
-chamber_pressure = Gauge("equipment_chamber_pressure_torr", "Chamber pressure (torr)", ["equipment"])
-wettank_temp = Gauge("equipment_wettank_temp_celsius", "Wet tank temperature (C)", ["equipment"])
-exhaust_temp = Gauge("equipment_exhaust_temp_celsius", "Exhaust temperature (C)", ["equipment"])
-lng_flow = Gauge("equipment_lng_flow_m3h", "LNG flow (m3/h)", ["equipment"])
-running = Gauge("equipment_running", "1 = running, 0 = stopped", ["equipment"])
-last_maintenance = Gauge(
-    "equipment_last_maintenance_timestamp_seconds", "Unix time of last maintenance", ["equipment"]
-)
+# 유닛 구성
+units = {}
+for tkey, tdef in SPEC.items():
+    for i in range(1, tdef["count"] + 1):
+        eid = f"{tkey}-{i:02d}"
+        units[eid] = {
+            "type": tkey,
+            "fault": None,
+            "drift": 0.0,
+            "last_maintenance": time.time() - random.randint(5, 40) * DAY,
+            "counters": {k: random.randint(100, 140) for k, s in tdef["sensors"].items() if s.get("counter")},
+        }
+# 정비 초과 데모용 1대
+first = next(iter(units))
+units[first]["last_maintenance"] = time.time() - 100 * DAY
 
 lock = threading.Lock()
-state = {
-    e: {"fault": None, "drift": 0.0, "last_maintenance": time.time() - random.randint(5, 40) * DAY}
-    for e in EQUIPMENT
-}
-state["burnwet-04"]["last_maintenance"] = time.time() - 100 * DAY
 
 
-def noisy(key):
-    mean, sd = BASE[key]
-    return random.gauss(mean, sd)
+def gen(sdef, fault_active, drift):
+    if sdef.get("counter"):
+        return None
+    lo, hi = sdef["normal"]
+    mean, sd = (lo + hi) / 2, max((hi - lo) / 6, 0.01)
+    v = random.gauss(mean, sd)
+    if fault_active:
+        low_side = "warn_low" in sdef or "alarm_low" in sdef
+        v += -drift if low_side else drift
+    return v
 
 
 def tick():
     with lock:
-        for e, s in state.items():
-            fault = s["fault"]
-            if fault in ("pressure", "temperature"):
-                s["drift"] += 3.0
+        for eid, u in units.items():
+            tkey = u["type"]
+            sensors = SPEC[tkey]["sensors"]
+            fault = u["fault"]
+            if fault in ("pressure", "temperature", "lowflow"):
+                u["drift"] += 3.0
+            stopped = fault == "stop"
+            running.labels(eid, tkey).set(0 if stopped else 1)
 
-            if fault == "stop":
-                running.labels(e).set(0)
-                lng_flow.labels(e).set(0)
-                inlet_pressure.labels(e).set(noisy("inlet_pressure"))
-                chamber_pressure.labels(e).set(noisy("chamber_pressure"))
-                wettank_temp.labels(e).set(noisy("wettank_temp"))
-                exhaust_temp.labels(e).set(noisy("exhaust_temp"))
-            else:
-                running.labels(e).set(1)
-                inlet_pressure.labels(e).set(noisy("inlet_pressure") + (s["drift"] if fault == "pressure" else 0))
-                chamber_pressure.labels(e).set(noisy("chamber_pressure"))
-                wettank_temp.labels(e).set(noisy("wettank_temp") + (s["drift"] if fault == "temperature" else 0))
-                exhaust_temp.labels(e).set(noisy("exhaust_temp"))
-                lng_flow.labels(e).set(noisy("lng_flow"))
+            for skey, sdef in sensors.items():
+                if sdef.get("stop") and stopped:
+                    gauges[skey].labels(eid, tkey).set(0)
+                    continue
+                if sdef.get("counter"):
+                    if not stopped and random.random() < 0.5:
+                        u["counters"][skey] += 1
+                    gauges[skey].labels(eid, tkey).set(u["counters"][skey])
+                    continue
+                fault_active = (not stopped) and sdef.get("fault") == fault and fault is not None
+                gauges[skey].labels(eid, tkey).set(gen(sdef, fault_active, u["drift"]))
 
-            last_maintenance.labels(e).set(s["last_maintenance"])
+            last_maint.labels(eid, tkey).set(u["last_maintenance"])
 
 
 def loop():
@@ -77,11 +85,12 @@ def loop():
 def snapshot():
     with lock:
         return {
-            e: {
-                "fault": s["fault"],
-                "days_since_maintenance": round((time.time() - s["last_maintenance"]) / DAY, 1),
+            eid: {
+                "type": u["type"],
+                "fault": u["fault"],
+                "days_since_maintenance": round((time.time() - u["last_maintenance"]) / DAY, 1),
             }
-            for e, s in state.items()
+            for eid, u in units.items()
         }
 
 
@@ -103,29 +112,30 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, generate_latest(), CONTENT_TYPE_LATEST)
 
         if url.path == "/":
+            sample = next(iter(units))
             return self.send(200, {
                 "equipment": snapshot(),
                 "usage": {
-                    "fault": "/fault?equipment=burnwet-01&type=pressure|temperature|stop",
-                    "reset": "/reset?equipment=burnwet-01",
-                    "maintain": "/maintain?equipment=burnwet-04",
+                    "fault": f"/fault?equipment={sample}&type=pressure|temperature|lowflow|stop",
+                    "reset": f"/reset?equipment={sample}",
+                    "maintain": f"/maintain?equipment={sample}",
                 },
             })
 
         if url.path in ("/fault", "/reset", "/maintain"):
-            if equipment not in state:
-                return self.send(400, {"error": f"equipment must be one of {EQUIPMENT}"})
+            if equipment not in units:
+                return self.send(400, {"error": f"equipment must be one of {sorted(units)}"})
             with lock:
-                s = state[equipment]
+                u = units[equipment]
                 if url.path == "/fault":
-                    fault_type = query.get("type")
-                    if fault_type not in FAULT_TYPES:
+                    kind = query.get("type")
+                    if kind not in FAULT_TYPES:
                         return self.send(400, {"error": f"type must be one of {FAULT_TYPES}"})
-                    s["fault"], s["drift"] = fault_type, 0.0
+                    u["fault"], u["drift"] = kind, 0.0
                 else:
-                    s["fault"], s["drift"] = None, 0.0
+                    u["fault"], u["drift"] = None, 0.0
                     if url.path == "/maintain":
-                        s["last_maintenance"] = time.time()
+                        u["last_maintenance"] = time.time()
             tick()
             return self.send(200, snapshot()[equipment])
 
