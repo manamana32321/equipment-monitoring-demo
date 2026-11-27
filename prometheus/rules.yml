@@ -17,7 +17,7 @@ groups:
           severity: warning
         annotations:
           summary: "{{ $labels.equipment }} 인렛 압력 경고"
-          description: "현재 인렛 압력 {{ $value | printf \"%.1f\" }} torr (경고 770, 알람 790 torr)."
+          description: "현재 인렛 압력 {{ $value | printf \"%.1f\" }} torr (정상 750~765, 경고 770, 알람 790)."
 
       - alert: InletPressureAlarm
         expr: equipment_inlet_pressure_torr >= 790
@@ -26,52 +26,61 @@ groups:
           severity: critical
         annotations:
           summary: "{{ $labels.equipment }} 인렛 압력 알람"
-          description: "현재 인렛 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 790 torr). 조치 필요."
+          description: "현재 인렛 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 790). 조치 필요."
 
       - alert: ChamberPressureWarning
-        expr: equipment_chamber_pressure_torr >= 758 and equipment_chamber_pressure_torr < 759
+        expr: equipment_chamber_pressure_torr >= 758 and equipment_chamber_pressure_torr < 759.5
         for: 20s
         labels:
           severity: warning
         annotations:
           summary: "{{ $labels.equipment }} 챔버 압력 경고"
-          description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759 torr)."
+          description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (정상 750~757, 경고 758, 알람 759.5)."
 
       - alert: ChamberPressureAlarm
-        expr: equipment_chamber_pressure_torr >= 759
+        expr: equipment_chamber_pressure_torr >= 759.5
         for: 10s
         labels:
           severity: critical
         annotations:
           summary: "{{ $labels.equipment }} 챔버 압력 알람"
-          description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 759 torr). 조치 필요."
+          description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 759.5). 조치 필요."
 
-      - alert: ExhaustPressureWarning
-        expr: equipment_exhaust_pressure_torr >= 758 and equipment_exhaust_pressure_torr < 759
+      - alert: WetTankTempWarning
+        expr: equipment_wettank_temp_celsius >= 65 and equipment_wettank_temp_celsius < 70
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.equipment }} 이그저스트 압력 경고"
-          description: "현재 이그저스트 압력 {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759 torr)."
+          summary: "{{ $labels.equipment }} 웻탱크 온도 경고"
+          description: "현재 웻탱크 온도 {{ $value | printf \"%.1f\" }}°C (정상 10~60, 경고 65, 알람 70)."
 
-      - alert: ExhaustPressureAlarm
-        expr: equipment_exhaust_pressure_torr >= 759
+      - alert: WetTankTempAlarm
+        expr: equipment_wettank_temp_celsius >= 70
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "{{ $labels.equipment }} 이그저스트 압력 알람"
-          description: "현재 이그저스트 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 759 torr). 조치 필요."
+          summary: "{{ $labels.equipment }} 웻탱크 온도 알람"
+          description: "현재 웻탱크 온도 {{ $value | printf \"%.1f\" }}°C (알람 기준 70). 조치 필요."
 
-      - alert: TemperatureHigh
-        expr: equipment_temperature_celsius > 850
+      - alert: ExhaustTempWarning
+        expr: equipment_exhaust_temp_celsius >= 35 and equipment_exhaust_temp_celsius < 40
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "{{ $labels.equipment }} 연소실 온도 상한 초과"
-          description: "현재 온도 {{ $value | printf \"%.0f\" }}°C (기준 850°C). 냉각수 유량을 확인하세요."
+          summary: "{{ $labels.equipment }} 이그저스트 온도 경고"
+          description: "현재 이그저스트 온도 {{ $value | printf \"%.1f\" }}°C (정상 10~34, 경고 35, 알람 40)."
+
+      - alert: ExhaustTempAlarm
+        expr: equipment_exhaust_temp_celsius >= 40
+        for: 10s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.equipment }} 이그저스트 온도 알람"
+          description: "현재 이그저스트 온도 {{ $value | printf \"%.1f\" }}°C (알람 기준 40). 조치 필요."
 
       - alert: MaintenanceOverdue
         expr: (time() - equipment_last_maintenance_timestamp_seconds) / 86400 > 90

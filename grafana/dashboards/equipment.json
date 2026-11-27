@@ -65,13 +65,12 @@
     {
       "id": 4,
       "type": "timeseries",
-      "title": "압력 (torr) — 인렛 경고770/알람790, 챔버·이그저스트 경고758/알람759",
+      "title": "압력 (torr) — 인렛 경고770/알람790, 챔버 경고758/알람759.5",
       "gridPos": { "x": 0, "y": 5, "w": 12, "h": 9 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [
         { "refId": "A", "expr": "equipment_inlet_pressure_torr", "legendFormat": "인렛 {{equipment}}" },
-        { "refId": "B", "expr": "equipment_chamber_pressure_torr", "legendFormat": "챔버 {{equipment}}" },
-        { "refId": "C", "expr": "equipment_exhaust_pressure_torr", "legendFormat": "이그저스트 {{equipment}}" }
+        { "refId": "B", "expr": "equipment_chamber_pressure_torr", "legendFormat": "챔버 {{equipment}}" }
       ],
       "fieldConfig": {
         "defaults": {
@@ -83,18 +82,17 @@
     {
       "id": 5,
       "type": "timeseries",
-      "title": "연소실 온도 (°C) — 기준 850",
+      "title": "온도 (°C) — 웻탱크 경고65/알람70, 이그저스트 경고35/알람40",
       "gridPos": { "x": 12, "y": 5, "w": 12, "h": 9 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "equipment_temperature_celsius", "legendFormat": "{{equipment}}" }],
+      "targets": [
+        { "refId": "A", "expr": "equipment_wettank_temp_celsius", "legendFormat": "웻탱크 {{equipment}}" },
+        { "refId": "B", "expr": "equipment_exhaust_temp_celsius", "legendFormat": "이그저스트 {{equipment}}" }
+      ],
       "fieldConfig": {
         "defaults": {
           "unit": "celsius",
-          "custom": { "thresholdsStyle": { "mode": "line+area" } },
-          "thresholds": { "mode": "absolute", "steps": [
-            { "color": "transparent", "value": null },
-            { "color": "red", "value": 850 }
-          ] }
+          "decimals": 1
         }
       }
     },
@@ -105,14 +103,6 @@
       "gridPos": { "x": 0, "y": 14, "w": 12, "h": 8 },
       "datasource": { "type": "prometheus", "uid": "prometheus" },
       "targets": [{ "refId": "A", "expr": "equipment_lng_flow_m3h", "legendFormat": "{{equipment}}" }]
-    },
-    {
-      "id": 7,
-      "type": "timeseries",
-      "title": "냉각수 유량 (L/min)",
-      "gridPos": { "x": 12, "y": 14, "w": 12, "h": 8 },
-      "datasource": { "type": "prometheus", "uid": "prometheus" },
-      "targets": [{ "refId": "A", "expr": "equipment_cooling_water_flow_lpm", "legendFormat": "{{equipment}}" }]
     },
     {
       "id": 8,
