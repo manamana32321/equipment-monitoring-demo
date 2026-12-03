@@ -4,12 +4,14 @@
 # warn_low/alarm_low = 하한 임계(이하면 경고/알람). warn_high = 상한 경고.
 # fault: 데모용 고장주입 키("pressure"|"temperature"|"lowflow")가 밀어올리/내릴 센서.
 # stop: True 센서가 0이면 "정지"로 판단.
+# locations: 설비별 가짜 위치(층·베이·챔버). 알람 문구와 대시보드에 표시. count 개수와 맞출 것.
 # TODO(용수): "임시" 표기된 값은 실제값 받으면 교체.
 
 SPEC = {
     "burnwet": {
         "label": "번(BURNWET)",
         "count": 3,
+        "locations": ["2층 10베이 A챔버", "2층 10베이 B챔버", "2층 12베이 A챔버"],  # 가짜 위치 (설비 순서대로)
         "sensors": {
             "inlet_pressure_torr":   {"disp": "인렛 압력",   "unit": "torr",    "normal": (750, 765), "warn": 770, "alarm": 790, "fault": "pressure"},
             "chamber_pressure_torr": {"disp": "챔버 압력",   "unit": "torr",    "normal": (750, 757), "warn": 758, "alarm": 759.5},
@@ -21,6 +23,7 @@ SPEC = {
     "iforest": {
         "label": "번-아이포레스트",
         "count": 1,
+        "locations": ["2층 14베이 A챔버"],  # 가짜 위치 (설비 순서대로)
         "sensors": {
             "chamber_pressure_torr":    {"disp": "챔버 압력",     "unit": "torr", "normal": (750, 757), "warn": 758, "alarm": 759.5, "fault": "pressure"},
             "cir_water_pressure_kpa":   {"disp": "순환수 압력",   "unit": "kpa",  "normal": (170, 230), "warn_low": 160, "warn_high": 235, "fault": "lowflow"},
@@ -32,6 +35,7 @@ SPEC = {
     "hestia": {
         "label": "번-헤스티아",
         "count": 1,
+        "locations": ["2층 14베이 B챔버"],  # 가짜 위치 (설비 순서대로)
         "sensors": {
             "chamber_pressure_torr": {"disp": "챔버 압력", "unit": "torr", "normal": (750, 757), "warn": 758, "alarm": 759.5, "fault": "pressure"},
             "bcw_liter":             {"disp": "BCW 수량",  "unit": "liter", "normal": (3968, 3999)},
@@ -42,6 +46,7 @@ SPEC = {
     "dry_dp": {
         "label": "드라이-DP",
         "count": 2,
+        "locations": ["1층 03베이 1챔버", "1층 03베이 2챔버"],  # 가짜 위치 (설비 순서대로)
         "sensors": {
             "inlet_pressure_torr":  {"disp": "IN.P",    "unit": "torr",    "normal": (750, 790), "warn": 800, "alarm": 860, "fault": "pressure"},
             "exhaust_pressure_torr": {"disp": "EX.P",   "unit": "torr",    "normal": (752, 757), "warn": 758, "alarm": 759},
@@ -54,6 +59,7 @@ SPEC = {
     "dry": {
         "label": "드라이",
         "count": 2,
+        "locations": ["1층 05베이 1챔버", "1층 05베이 2챔버"],  # 가짜 위치 (설비 순서대로)
         "sensors": {
             "inlet_pressure_torr":  {"disp": "IN.P",  "unit": "torr",    "normal": (750, 790), "warn": 860, "alarm": 960, "fault": "pressure"},
             "exhaust_pressure_torr": {"disp": "EX.P", "unit": "torr",    "normal": (752, 757), "warn": 758, "alarm": 759},

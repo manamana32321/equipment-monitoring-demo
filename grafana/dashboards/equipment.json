@@ -16,7 +16,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 8,
+        "w": 4,
         "h": 5
       },
       "datasource": {
@@ -26,7 +26,7 @@
       "targets": [
         {
           "refId": "A",
-          "expr": "sum(equipment_running)",
+          "expr": "sum(equipment_running) or vector(0)",
           "instant": true
         }
       ],
@@ -56,11 +56,59 @@
     {
       "id": 2,
       "type": "stat",
+      "title": "연락 끊김 설비",
+      "gridPos": {
+        "x": 4,
+        "y": 0,
+        "w": 4,
+        "h": 5
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "count(equipment_info unless on(equipment) equipment_running) or vector(0)",
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "purple",
+                "value": 1
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 3,
+      "type": "stat",
       "title": "발생 중 경보",
       "gridPos": {
         "x": 8,
         "y": 0,
-        "w": 8,
+        "w": 4,
         "h": 5
       },
       "datasource": {
@@ -102,13 +150,13 @@
       }
     },
     {
-      "id": 3,
+      "id": 4,
       "type": "table",
       "title": "발생 중 경보 목록",
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 0,
-        "w": 8,
+        "w": 12,
         "h": 5
       },
       "datasource": {
@@ -133,36 +181,232 @@
               "__name__": true,
               "alertstate": true,
               "instance": true,
-              "job": true
+              "job": true,
+              "line": true
+            },
+            "indexByName": {
+              "location": 0,
+              "equipment": 1,
+              "alertname": 2,
+              "severity": 3,
+              "type": 4
             },
             "renameByName": {
               "alertname": "경보",
               "equipment": "설비",
               "type": "타입",
-              "severity": "등급"
+              "severity": "등급",
+              "location": "위치"
             }
           }
         }
       ]
     },
     {
-      "id": 4,
+      "id": 5,
+      "type": "stat",
+      "title": "설비 상태 (위치)",
+      "gridPos": {
+        "x": 0,
+        "y": 5,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "expr": "(equipment_running * on(equipment) group_left(location) equipment_info) or on(equipment) (equipment_info * 0 - 1)",
+          "legendFormat": "{{equipment}} · {{location}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [
+            {
+              "type": "value",
+              "options": {
+                "1": {
+                  "text": "가동",
+                  "color": "green",
+                  "index": 0
+                },
+                "0": {
+                  "text": "정지",
+                  "color": "red",
+                  "index": 1
+                },
+                "-1": {
+                  "text": "연락 끊김",
+                  "color": "purple",
+                  "index": 2
+                }
+              }
+            }
+          ],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "text",
+                "value": null
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "colorMode": "background",
+        "textMode": "value_and_name",
+        "graphMode": "none",
+        "orientation": "auto",
+        "text": {
+          "titleSize": 13,
+          "valueSize": 20
+        },
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "type": "bargauge",
+      "title": "가동률 (최근 1시간)",
+      "gridPos": {
+        "x": 12,
+        "y": 5,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "expr": "avg_over_time(equipment_running[1h]) * 100",
+          "legendFormat": "{{equipment}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "green",
+                "value": 98
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "type": "bargauge",
+      "title": "가동률 (최근 24시간)",
+      "gridPos": {
+        "x": 18,
+        "y": 5,
+        "w": 6,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "instant": true,
+          "expr": "avg_over_time(equipment_running[24h]) * 100",
+          "legendFormat": "{{equipment}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percent",
+          "decimals": 1,
+          "min": 0,
+          "max": 100,
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 90
+              },
+              {
+                "color": "green",
+                "value": 98
+              }
+            ]
+          }
+        }
+      },
+      "options": {
+        "orientation": "horizontal",
+        "displayMode": "basic",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        }
+      }
+    },
+    {
+      "id": 8,
       "type": "row",
       "title": "번(BURNWET)",
       "gridPos": {
         "x": 0,
-        "y": 5,
+        "y": 13,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 5,
+      "id": 9,
       "type": "timeseries",
       "title": "인렛 압력 (torr)",
       "gridPos": {
         "x": 0,
-        "y": 6,
+        "y": 14,
         "w": 12,
         "h": 8
       },
@@ -207,12 +451,12 @@
       }
     },
     {
-      "id": 6,
+      "id": 10,
       "type": "timeseries",
       "title": "챔버 압력 (torr)",
       "gridPos": {
         "x": 12,
-        "y": 6,
+        "y": 14,
         "w": 12,
         "h": 8
       },
@@ -257,12 +501,12 @@
       }
     },
     {
-      "id": 7,
+      "id": 11,
       "type": "timeseries",
       "title": "웻탱크 온도 (celsius)",
       "gridPos": {
         "x": 0,
-        "y": 14,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -307,12 +551,12 @@
       }
     },
     {
-      "id": 8,
+      "id": 12,
       "type": "timeseries",
       "title": "이그저스트 온도 (celsius)",
       "gridPos": {
         "x": 12,
-        "y": 14,
+        "y": 22,
         "w": 12,
         "h": 8
       },
@@ -357,12 +601,12 @@
       }
     },
     {
-      "id": 9,
+      "id": 13,
       "type": "timeseries",
       "title": "LNG 유량 (lpm)",
       "gridPos": {
         "x": 0,
-        "y": 22,
+        "y": 30,
         "w": 12,
         "h": 8
       },
@@ -385,23 +629,23 @@
       }
     },
     {
-      "id": 10,
+      "id": 14,
       "type": "row",
       "title": "번-아이포레스트",
       "gridPos": {
         "x": 0,
-        "y": 30,
+        "y": 38,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 11,
+      "id": 15,
       "type": "timeseries",
       "title": "챔버 압력 (torr)",
       "gridPos": {
         "x": 0,
-        "y": 31,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -446,12 +690,12 @@
       }
     },
     {
-      "id": 12,
+      "id": 16,
       "type": "timeseries",
       "title": "순환수 압력 (kpa)",
       "gridPos": {
         "x": 12,
-        "y": 31,
+        "y": 39,
         "w": 12,
         "h": 8
       },
@@ -474,12 +718,12 @@
       }
     },
     {
-      "id": 13,
+      "id": 17,
       "type": "timeseries",
       "title": "퀜처수 유량 (lpm)",
       "gridPos": {
         "x": 0,
-        "y": 39,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -502,12 +746,12 @@
       }
     },
     {
-      "id": 14,
+      "id": 18,
       "type": "timeseries",
       "title": "CW 유량 (lpm)",
       "gridPos": {
         "x": 12,
-        "y": 39,
+        "y": 47,
         "w": 12,
         "h": 8
       },
@@ -530,12 +774,12 @@
       }
     },
     {
-      "id": 15,
+      "id": 19,
       "type": "timeseries",
       "title": "LNG 유량 (lpm)",
       "gridPos": {
         "x": 0,
-        "y": 47,
+        "y": 55,
         "w": 12,
         "h": 8
       },
@@ -558,23 +802,23 @@
       }
     },
     {
-      "id": 16,
+      "id": 20,
       "type": "row",
       "title": "번-헤스티아",
       "gridPos": {
         "x": 0,
-        "y": 55,
+        "y": 63,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 17,
+      "id": 21,
       "type": "timeseries",
       "title": "챔버 압력 (torr)",
       "gridPos": {
         "x": 0,
-        "y": 56,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -619,12 +863,12 @@
       }
     },
     {
-      "id": 18,
+      "id": 22,
       "type": "timeseries",
       "title": "BCW 수량 (liter)",
       "gridPos": {
         "x": 12,
-        "y": 56,
+        "y": 64,
         "w": 12,
         "h": 8
       },
@@ -647,12 +891,12 @@
       }
     },
     {
-      "id": 19,
+      "id": 23,
       "type": "timeseries",
       "title": "드레인 횟수 (count)",
       "gridPos": {
         "x": 0,
-        "y": 64,
+        "y": 72,
         "w": 12,
         "h": 8
       },
@@ -675,12 +919,12 @@
       }
     },
     {
-      "id": 20,
+      "id": 24,
       "type": "timeseries",
       "title": "LNG 유량 (lpm)",
       "gridPos": {
         "x": 12,
-        "y": 64,
+        "y": 72,
         "w": 12,
         "h": 8
       },
@@ -703,23 +947,23 @@
       }
     },
     {
-      "id": 21,
+      "id": 25,
       "type": "row",
       "title": "드라이-DP",
       "gridPos": {
         "x": 0,
-        "y": 72,
+        "y": 80,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 22,
+      "id": 26,
       "type": "timeseries",
       "title": "IN.P (torr)",
       "gridPos": {
         "x": 0,
-        "y": 73,
+        "y": 81,
         "w": 12,
         "h": 8
       },
@@ -764,12 +1008,12 @@
       }
     },
     {
-      "id": 23,
+      "id": 27,
       "type": "timeseries",
       "title": "EX.P (torr)",
       "gridPos": {
         "x": 12,
-        "y": 73,
+        "y": 81,
         "w": 12,
         "h": 8
       },
@@ -814,12 +1058,12 @@
       }
     },
     {
-      "id": 24,
+      "id": 28,
       "type": "timeseries",
       "title": "IN.T (celsius)",
       "gridPos": {
         "x": 0,
-        "y": 81,
+        "y": 89,
         "w": 12,
         "h": 8
       },
@@ -864,12 +1108,12 @@
       }
     },
     {
-      "id": 25,
+      "id": 29,
       "type": "timeseries",
       "title": "OU.T (celsius)",
       "gridPos": {
         "x": 12,
-        "y": 81,
+        "y": 89,
         "w": 12,
         "h": 8
       },
@@ -914,12 +1158,12 @@
       }
     },
     {
-      "id": 26,
+      "id": 30,
       "type": "timeseries",
       "title": "Heater (celsius)",
       "gridPos": {
         "x": 0,
-        "y": 89,
+        "y": 97,
         "w": 12,
         "h": 8
       },
@@ -960,12 +1204,12 @@
       }
     },
     {
-      "id": 27,
+      "id": 31,
       "type": "timeseries",
       "title": "OUT.Gas (ppm)",
       "gridPos": {
         "x": 12,
-        "y": 89,
+        "y": 97,
         "w": 12,
         "h": 8
       },
@@ -1006,23 +1250,23 @@
       }
     },
     {
-      "id": 28,
+      "id": 32,
       "type": "row",
       "title": "드라이",
       "gridPos": {
         "x": 0,
-        "y": 97,
+        "y": 105,
         "w": 24,
         "h": 1
       }
     },
     {
-      "id": 29,
+      "id": 33,
       "type": "timeseries",
       "title": "IN.P (torr)",
       "gridPos": {
         "x": 0,
-        "y": 98,
+        "y": 106,
         "w": 12,
         "h": 8
       },
@@ -1067,12 +1311,12 @@
       }
     },
     {
-      "id": 30,
+      "id": 34,
       "type": "timeseries",
       "title": "EX.P (torr)",
       "gridPos": {
         "x": 12,
-        "y": 98,
+        "y": 106,
         "w": 12,
         "h": 8
       },
@@ -1117,12 +1361,12 @@
       }
     },
     {
-      "id": 31,
+      "id": 35,
       "type": "timeseries",
       "title": "IN.T (celsius)",
       "gridPos": {
         "x": 0,
-        "y": 106,
+        "y": 114,
         "w": 12,
         "h": 8
       },
@@ -1145,12 +1389,12 @@
       }
     },
     {
-      "id": 32,
+      "id": 36,
       "type": "timeseries",
       "title": "OU.T (celsius)",
       "gridPos": {
         "x": 12,
-        "y": 106,
+        "y": 114,
         "w": 12,
         "h": 8
       },

@@ -16,7 +16,11 @@ GRAFANA_UNIT = {"celsius": "celsius"}
 def rules():
     out = ["groups:", "  - name: equipment", "    rules:"]
 
-    def rule(name, expr, sev, dur, summary, desc):
+    def rule(name, expr, sev, dur, summary, desc, join=True):
+        if join:
+            # 위치(location) 라벨을 설비 대장(equipment_info)에서 붙인다. 값은 *1이라 그대로.
+            expr = f"({expr}) * on(equipment) group_left(location) equipment_info"
+            summary = "{{ $labels.location }} " + summary
         out.extend([
             f"      - alert: {name}",
             f"        expr: {expr}",
@@ -66,16 +70,14 @@ def rules():
                      f"{lbl} {{{{ $labels.equipment }}}} {disp} 상승 경고",
                      f"현재 {disp} {{{{ $value | printf \\\"%.1f\\\" }}}} {unit} (경고 {s['warn_high']} 이상).")
 
+    rule("EquipmentCommLost", "equipment_info unless on(equipment) equipment_running", "critical", "30s",
+         "{{ $labels.location }} {{ $labels.equipment }} 연락 끊김",
+         "설비 목록에는 있는데 30초 넘게 데이터가 안 들어옵니다. 통신/연결 상태를 확인하세요. (알람이 못 오는 상태 자체를 감지)",
+         join=False)
+    rule("MaintenanceOverdue", "(time() - equipment_last_maintenance_timestamp_seconds) / 86400 > 90", "info", "1m",
+         "{{ $labels.equipment }} 정비 주기 초과",
+         "마지막 정비 후 {{ $value | printf \\\"%.0f\\\" }}일 경과 (기준 90일).")
     out.extend([
-        "      - alert: MaintenanceOverdue",
-        "        expr: (time() - equipment_last_maintenance_timestamp_seconds) / 86400 > 90",
-        "        for: 1m",
-        "        labels:",
-        "          severity: info",
-        "        annotations:",
-        '          summary: "{{ $labels.equipment }} 정비 주기 초과"',
-        '          description: "마지막 정비 후 {{ $value | printf \\"%.0f\\" }}일 경과 (기준 90일)."',
-        "",
         "      - alert: DataCollectionDown",
         '        expr: up{job="equipment"} == 0',
         "        for: 30s",
@@ -97,27 +99,58 @@ def dashboard():
         pid[0] += 1
         return pid[0]
 
-    panels.append({"id": nid(), "type": "stat", "title": "가동 중 설비",
-                   "gridPos": {"x": 0, "y": 0, "w": 8, "h": 5},
-                   "datasource": {"type": "prometheus", "uid": "prometheus"},
-                   "targets": [{"refId": "A", "expr": "sum(equipment_running)", "instant": True}],
-                   "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": None}]}}},
-                   "options": {"colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"]}}})
-    panels.append({"id": nid(), "type": "stat", "title": "발생 중 경보",
-                   "gridPos": {"x": 8, "y": 0, "w": 8, "h": 5},
-                   "datasource": {"type": "prometheus", "uid": "prometheus"},
-                   "targets": [{"refId": "A", "expr": 'count(ALERTS{alertstate="firing"}) or vector(0)', "instant": True}],
-                   "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": [{"color": "green", "value": None}, {"color": "orange", "value": 1}]}}},
-                   "options": {"colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"]}}})
+    DS = {"type": "prometheus", "uid": "prometheus"}
+    LOC = "* on(equipment) group_left(location) equipment_info"
+    COMM_LOST = "equipment_info unless on(equipment) equipment_running"
+
+    def stat(title, expr, x, w, steps):
+        panels.append({"id": nid(), "type": "stat", "title": title,
+                       "gridPos": {"x": x, "y": 0, "w": w, "h": 5}, "datasource": DS,
+                       "targets": [{"refId": "A", "expr": expr, "instant": True}],
+                       "fieldConfig": {"defaults": {"decimals": 0, "thresholds": {"mode": "absolute", "steps": steps}}},
+                       "options": {"colorMode": "background", "reduceOptions": {"calcs": ["lastNotNull"]}}})
+
+    stat("가동 중 설비", "sum(equipment_running) or vector(0)", 0, 4, [{"color": "green", "value": None}])
+    stat("연락 끊김 설비", f"count({COMM_LOST}) or vector(0)", 4, 4,
+         [{"color": "green", "value": None}, {"color": "purple", "value": 1}])
+    stat("발생 중 경보", 'count(ALERTS{alertstate="firing"}) or vector(0)', 8, 4,
+         [{"color": "green", "value": None}, {"color": "orange", "value": 1}])
     panels.append({"id": nid(), "type": "table", "title": "발생 중 경보 목록",
-                   "gridPos": {"x": 16, "y": 0, "w": 8, "h": 5},
-                   "datasource": {"type": "prometheus", "uid": "prometheus"},
+                   "gridPos": {"x": 12, "y": 0, "w": 12, "h": 5}, "datasource": DS,
                    "targets": [{"refId": "A", "expr": 'ALERTS{alertstate="firing"}', "format": "table", "instant": True}],
                    "transformations": [{"id": "organize", "options": {
-                       "excludeByName": {"Time": True, "Value": True, "__name__": True, "alertstate": True, "instance": True, "job": True},
-                       "renameByName": {"alertname": "경보", "equipment": "설비", "type": "타입", "severity": "등급"}}}]})
+                       "excludeByName": {"Time": True, "Value": True, "__name__": True, "alertstate": True, "instance": True, "job": True, "line": True},
+                       "indexByName": {"location": 0, "equipment": 1, "alertname": 2, "severity": 3, "type": 4},
+                       "renameByName": {"alertname": "경보", "equipment": "설비", "type": "타입", "severity": "등급", "location": "위치"}}}]})
 
-    y = 5
+    # 설비 상태: 1=가동, 0=정지, -1=연락 끊김 (대장엔 있는데 데이터 없음)
+    panels.append({"id": nid(), "type": "stat", "title": "설비 상태 (위치)",
+                   "gridPos": {"x": 0, "y": 5, "w": 12, "h": 8}, "datasource": DS,
+                   "targets": [{"refId": "A", "instant": True,
+                                "expr": f"(equipment_running {LOC}) or on(equipment) (equipment_info * 0 - 1)",
+                                "legendFormat": "{{equipment}} · {{location}}"}],
+                   "fieldConfig": {"defaults": {
+                       "mappings": [{"type": "value", "options": {
+                           "1": {"text": "가동", "color": "green", "index": 0},
+                           "0": {"text": "정지", "color": "red", "index": 1},
+                           "-1": {"text": "연락 끊김", "color": "purple", "index": 2}}}],
+                       "thresholds": {"mode": "absolute", "steps": [{"color": "text", "value": None}]}}},
+                   "options": {"colorMode": "background", "textMode": "value_and_name", "graphMode": "none",
+                               "orientation": "auto", "text": {"titleSize": 13, "valueSize": 20},
+                               "reduceOptions": {"calcs": ["lastNotNull"]}}})
+    for title, rng, x in (("가동률 (최근 1시간)", "1h", 12), ("가동률 (최근 24시간)", "24h", 18)):
+        panels.append({"id": nid(), "type": "bargauge", "title": title,
+                       "gridPos": {"x": x, "y": 5, "w": 6, "h": 8}, "datasource": DS,
+                       "targets": [{"refId": "A", "instant": True,
+                                    "expr": f"avg_over_time(equipment_running[{rng}]) * 100", "legendFormat": "{{equipment}}"}],
+                       "fieldConfig": {"defaults": {"unit": "percent", "decimals": 1, "min": 0, "max": 100,
+                                                    "thresholds": {"mode": "absolute", "steps": [
+                                                        {"color": "red", "value": None}, {"color": "orange", "value": 90},
+                                                        {"color": "green", "value": 98}]}}},
+                       "options": {"orientation": "horizontal", "displayMode": "basic",
+                                   "reduceOptions": {"calcs": ["lastNotNull"]}}})
+
+    y = 13
     for tkey, tdef in SPEC.items():
         panels.append({"id": nid(), "type": "row", "title": tdef["label"],
                        "gridPos": {"x": 0, "y": y, "w": 24, "h": 1}})

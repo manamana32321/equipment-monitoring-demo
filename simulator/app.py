@@ -11,13 +11,15 @@ from spec import SPEC
 
 DAY = 86400
 TICK_SECONDS = 5
-FAULT_TYPES = ("pressure", "temperature", "lowflow", "stop")
+FAULT_TYPES = ("pressure", "temperature", "lowflow", "stop", "comm")  # comm = 통신 끊김(데이터 안 보냄)
 
 # 센서별 게이지 (타입 간 같은 센서는 공유, equipment+type 라벨로 구분)
 sensor_keys = sorted({k for t in SPEC.values() for k in t["sensors"]})
 gauges = {k: Gauge(f"equipment_{k}", k, ["equipment", "type"]) for k in sensor_keys}
 running = Gauge("equipment_running", "1 = running, 0 = stopped", ["equipment", "type"])
 last_maint = Gauge("equipment_last_maintenance_timestamp_seconds", "Unix time of last maintenance", ["equipment", "type"])
+# 설비 대장(자산 목록): 통신이 끊겨도 계속 노출 -> "목록엔 있는데 데이터가 없다" = 연락 끊김 감지 기준
+info = Gauge("equipment_info", "Registered equipment (asset list)", ["equipment", "type", "location"])
 
 # 유닛 구성
 units = {}
@@ -26,6 +28,7 @@ for tkey, tdef in SPEC.items():
         eid = f"{tkey}-{i:02d}"
         units[eid] = {
             "type": tkey,
+            "location": tdef["locations"][i - 1],
             "fault": None,
             "drift": 0.0,
             "last_maintenance": time.time() - random.randint(5, 40) * DAY,
@@ -36,6 +39,18 @@ first = next(iter(units))
 units[first]["last_maintenance"] = time.time() - 100 * DAY
 
 lock = threading.Lock()
+
+for eid, u in units.items():
+    info.labels(eid, u["type"], u["location"]).set(1)
+
+
+def drop_series(eid, tkey):
+    """통신 끊김: 이 설비의 측정값을 내보내지 않음 (Prometheus에서 사라짐)."""
+    for g in list(gauges.values()) + [running, last_maint]:
+        try:
+            g.remove(eid, tkey)
+        except KeyError:
+            pass
 
 
 def gen(sdef, fault_active, drift):
@@ -56,6 +71,9 @@ def tick():
             tkey = u["type"]
             sensors = SPEC[tkey]["sensors"]
             fault = u["fault"]
+            if fault == "comm":
+                drop_series(eid, tkey)
+                continue
             if fault in ("pressure", "temperature", "lowflow"):
                 u["drift"] += 3.0
             stopped = fault == "stop"
@@ -87,6 +105,7 @@ def snapshot():
         return {
             eid: {
                 "type": u["type"],
+                "location": u["location"],
                 "fault": u["fault"],
                 "days_since_maintenance": round((time.time() - u["last_maintenance"]) / DAY, 1),
             }
@@ -116,7 +135,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send(200, {
                 "equipment": snapshot(),
                 "usage": {
-                    "fault": f"/fault?equipment={sample}&type=pressure|temperature|lowflow|stop",
+                    "fault": f"/fault?equipment={sample}&type=pressure|temperature|lowflow|stop|comm",
                     "reset": f"/reset?equipment={sample}",
                     "maintain": f"/maintain?equipment={sample}",
                 },

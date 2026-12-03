@@ -2,345 +2,354 @@ groups:
   - name: equipment
     rules:
       - alert: burnwet_inlet_pressure_torr_warn
-        expr: equipment_inlet_pressure_torr{type="burnwet"} >= 770 and equipment_inlet_pressure_torr{type="burnwet"} < 790
+        expr: (equipment_inlet_pressure_torr{type="burnwet"} >= 770 and equipment_inlet_pressure_torr{type="burnwet"} < 790) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 인렛 압력 경고"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 인렛 압력 경고"
           description: "현재 인렛 압력 {{ $value | printf \"%.1f\" }} torr (경고 770, 알람 790)."
 
       - alert: burnwet_inlet_pressure_torr_alarm
-        expr: equipment_inlet_pressure_torr{type="burnwet"} >= 790
+        expr: (equipment_inlet_pressure_torr{type="burnwet"} >= 790) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 인렛 압력 알람"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 인렛 압력 알람"
           description: "현재 인렛 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 790). 조치 필요."
 
       - alert: burnwet_chamber_pressure_torr_warn
-        expr: equipment_chamber_pressure_torr{type="burnwet"} >= 758 and equipment_chamber_pressure_torr{type="burnwet"} < 759.5
+        expr: (equipment_chamber_pressure_torr{type="burnwet"} >= 758 and equipment_chamber_pressure_torr{type="burnwet"} < 759.5) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 챔버 압력 경고"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 챔버 압력 경고"
           description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759.5)."
 
       - alert: burnwet_chamber_pressure_torr_alarm
-        expr: equipment_chamber_pressure_torr{type="burnwet"} >= 759.5
+        expr: (equipment_chamber_pressure_torr{type="burnwet"} >= 759.5) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 챔버 압력 알람"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 챔버 압력 알람"
           description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 759.5). 조치 필요."
 
       - alert: burnwet_wettank_temp_celsius_warn
-        expr: equipment_wettank_temp_celsius{type="burnwet"} >= 65 and equipment_wettank_temp_celsius{type="burnwet"} < 70
+        expr: (equipment_wettank_temp_celsius{type="burnwet"} >= 65 and equipment_wettank_temp_celsius{type="burnwet"} < 70) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 웻탱크 온도 경고"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 웻탱크 온도 경고"
           description: "현재 웻탱크 온도 {{ $value | printf \"%.1f\" }} celsius (경고 65, 알람 70)."
 
       - alert: burnwet_wettank_temp_celsius_alarm
-        expr: equipment_wettank_temp_celsius{type="burnwet"} >= 70
+        expr: (equipment_wettank_temp_celsius{type="burnwet"} >= 70) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 웻탱크 온도 알람"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 웻탱크 온도 알람"
           description: "현재 웻탱크 온도 {{ $value | printf \"%.1f\" }} celsius (알람 기준 70). 조치 필요."
 
       - alert: burnwet_exhaust_temp_celsius_warn
-        expr: equipment_exhaust_temp_celsius{type="burnwet"} >= 35 and equipment_exhaust_temp_celsius{type="burnwet"} < 40
+        expr: (equipment_exhaust_temp_celsius{type="burnwet"} >= 35 and equipment_exhaust_temp_celsius{type="burnwet"} < 40) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 이그저스트 온도 경고"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 이그저스트 온도 경고"
           description: "현재 이그저스트 온도 {{ $value | printf \"%.1f\" }} celsius (경고 35, 알람 40)."
 
       - alert: burnwet_exhaust_temp_celsius_alarm
-        expr: equipment_exhaust_temp_celsius{type="burnwet"} >= 40
+        expr: (equipment_exhaust_temp_celsius{type="burnwet"} >= 40) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 이그저스트 온도 알람"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 이그저스트 온도 알람"
           description: "현재 이그저스트 온도 {{ $value | printf \"%.1f\" }} celsius (알람 기준 40). 조치 필요."
 
       - alert: burnwet_lng_flow_lpm_stopped
-        expr: equipment_lng_flow_lpm{type="burnwet"} == 0
+        expr: (equipment_lng_flow_lpm{type="burnwet"} == 0) * on(equipment) group_left(location) equipment_info
         for: 15s
         labels:
           severity: critical
         annotations:
-          summary: "번(BURNWET) {{ $labels.equipment }} 정지"
+          summary: "{{ $labels.location }} 번(BURNWET) {{ $labels.equipment }} 정지"
           description: "LNG 유량가 0입니다. 설비가 꺼졌습니다. 즉시 현장 확인이 필요합니다."
 
       - alert: iforest_chamber_pressure_torr_warn
-        expr: equipment_chamber_pressure_torr{type="iforest"} >= 758 and equipment_chamber_pressure_torr{type="iforest"} < 759.5
+        expr: (equipment_chamber_pressure_torr{type="iforest"} >= 758 and equipment_chamber_pressure_torr{type="iforest"} < 759.5) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 챔버 압력 경고"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 챔버 압력 경고"
           description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759.5)."
 
       - alert: iforest_chamber_pressure_torr_alarm
-        expr: equipment_chamber_pressure_torr{type="iforest"} >= 759.5
+        expr: (equipment_chamber_pressure_torr{type="iforest"} >= 759.5) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 챔버 압력 알람"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 챔버 압력 알람"
           description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 759.5). 조치 필요."
 
       - alert: iforest_cir_water_pressure_kpa_warnlow
-        expr: equipment_cir_water_pressure_kpa{type="iforest"} <= 160
+        expr: (equipment_cir_water_pressure_kpa{type="iforest"} <= 160) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 순환수 압력 저하 경고"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 순환수 압력 저하 경고"
           description: "현재 순환수 압력 {{ $value | printf \"%.1f\" }} kpa (경고 160 이하)."
 
       - alert: iforest_cir_water_pressure_kpa_warnhigh
-        expr: equipment_cir_water_pressure_kpa{type="iforest"} >= 235
+        expr: (equipment_cir_water_pressure_kpa{type="iforest"} >= 235) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 순환수 압력 상승 경고"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 순환수 압력 상승 경고"
           description: "현재 순환수 압력 {{ $value | printf \"%.1f\" }} kpa (경고 235 이상)."
 
       - alert: iforest_quencher_flow_lpm_warnlow
-        expr: equipment_quencher_flow_lpm{type="iforest"} <= 12.0 and equipment_quencher_flow_lpm{type="iforest"} > 8.0
+        expr: (equipment_quencher_flow_lpm{type="iforest"} <= 12.0 and equipment_quencher_flow_lpm{type="iforest"} > 8.0) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 퀜처수 유량 저하 경고"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 퀜처수 유량 저하 경고"
           description: "현재 퀜처수 유량 {{ $value | printf \"%.1f\" }} lpm (경고 12.0, 알람 8.0 이하)."
 
       - alert: iforest_quencher_flow_lpm_alarmlow
-        expr: equipment_quencher_flow_lpm{type="iforest"} <= 8.0
+        expr: (equipment_quencher_flow_lpm{type="iforest"} <= 8.0) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 퀜처수 유량 저하 알람"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 퀜처수 유량 저하 알람"
           description: "현재 퀜처수 유량 {{ $value | printf \"%.1f\" }} lpm (알람 기준 8.0 이하). 조치 필요."
 
       - alert: iforest_quencher_flow_lpm_warnhigh
-        expr: equipment_quencher_flow_lpm{type="iforest"} >= 25.0
+        expr: (equipment_quencher_flow_lpm{type="iforest"} >= 25.0) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 퀜처수 유량 상승 경고"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 퀜처수 유량 상승 경고"
           description: "현재 퀜처수 유량 {{ $value | printf \"%.1f\" }} lpm (경고 25.0 이상)."
 
       - alert: iforest_cw_flow_lpm_warnlow
-        expr: equipment_cw_flow_lpm{type="iforest"} <= 3.0
+        expr: (equipment_cw_flow_lpm{type="iforest"} <= 3.0) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} CW 유량 저하 경고"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} CW 유량 저하 경고"
           description: "현재 CW 유량 {{ $value | printf \"%.1f\" }} lpm (경고 3.0 이하)."
 
       - alert: iforest_lng_flow_lpm_stopped
-        expr: equipment_lng_flow_lpm{type="iforest"} == 0
+        expr: (equipment_lng_flow_lpm{type="iforest"} == 0) * on(equipment) group_left(location) equipment_info
         for: 15s
         labels:
           severity: critical
         annotations:
-          summary: "번-아이포레스트 {{ $labels.equipment }} 정지"
+          summary: "{{ $labels.location }} 번-아이포레스트 {{ $labels.equipment }} 정지"
           description: "LNG 유량가 0입니다. 설비가 꺼졌습니다. 즉시 현장 확인이 필요합니다."
 
       - alert: hestia_chamber_pressure_torr_warn
-        expr: equipment_chamber_pressure_torr{type="hestia"} >= 758 and equipment_chamber_pressure_torr{type="hestia"} < 759.5
+        expr: (equipment_chamber_pressure_torr{type="hestia"} >= 758 and equipment_chamber_pressure_torr{type="hestia"} < 759.5) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "번-헤스티아 {{ $labels.equipment }} 챔버 압력 경고"
+          summary: "{{ $labels.location }} 번-헤스티아 {{ $labels.equipment }} 챔버 압력 경고"
           description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759.5)."
 
       - alert: hestia_chamber_pressure_torr_alarm
-        expr: equipment_chamber_pressure_torr{type="hestia"} >= 759.5
+        expr: (equipment_chamber_pressure_torr{type="hestia"} >= 759.5) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "번-헤스티아 {{ $labels.equipment }} 챔버 압력 알람"
+          summary: "{{ $labels.location }} 번-헤스티아 {{ $labels.equipment }} 챔버 압력 알람"
           description: "현재 챔버 압력 {{ $value | printf \"%.1f\" }} torr (알람 기준 759.5). 조치 필요."
 
       - alert: hestia_lng_flow_lpm_stopped
-        expr: equipment_lng_flow_lpm{type="hestia"} == 0
+        expr: (equipment_lng_flow_lpm{type="hestia"} == 0) * on(equipment) group_left(location) equipment_info
         for: 15s
         labels:
           severity: critical
         annotations:
-          summary: "번-헤스티아 {{ $labels.equipment }} 정지"
+          summary: "{{ $labels.location }} 번-헤스티아 {{ $labels.equipment }} 정지"
           description: "LNG 유량가 0입니다. 설비가 꺼졌습니다. 즉시 현장 확인이 필요합니다."
 
       - alert: dry_dp_inlet_pressure_torr_warn
-        expr: equipment_inlet_pressure_torr{type="dry_dp"} >= 800 and equipment_inlet_pressure_torr{type="dry_dp"} < 860
+        expr: (equipment_inlet_pressure_torr{type="dry_dp"} >= 800 and equipment_inlet_pressure_torr{type="dry_dp"} < 860) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} IN.P 경고"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} IN.P 경고"
           description: "현재 IN.P {{ $value | printf \"%.1f\" }} torr (경고 800, 알람 860)."
 
       - alert: dry_dp_inlet_pressure_torr_alarm
-        expr: equipment_inlet_pressure_torr{type="dry_dp"} >= 860
+        expr: (equipment_inlet_pressure_torr{type="dry_dp"} >= 860) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} IN.P 알람"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} IN.P 알람"
           description: "현재 IN.P {{ $value | printf \"%.1f\" }} torr (알람 기준 860). 조치 필요."
 
       - alert: dry_dp_exhaust_pressure_torr_warn
-        expr: equipment_exhaust_pressure_torr{type="dry_dp"} >= 758 and equipment_exhaust_pressure_torr{type="dry_dp"} < 759
+        expr: (equipment_exhaust_pressure_torr{type="dry_dp"} >= 758 and equipment_exhaust_pressure_torr{type="dry_dp"} < 759) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} EX.P 경고"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} EX.P 경고"
           description: "현재 EX.P {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759)."
 
       - alert: dry_dp_exhaust_pressure_torr_alarm
-        expr: equipment_exhaust_pressure_torr{type="dry_dp"} >= 759
+        expr: (equipment_exhaust_pressure_torr{type="dry_dp"} >= 759) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} EX.P 알람"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} EX.P 알람"
           description: "현재 EX.P {{ $value | printf \"%.1f\" }} torr (알람 기준 759). 조치 필요."
 
       - alert: dry_dp_inlet_temp_celsius_warn
-        expr: equipment_inlet_temp_celsius{type="dry_dp"} >= 120 and equipment_inlet_temp_celsius{type="dry_dp"} < 140
+        expr: (equipment_inlet_temp_celsius{type="dry_dp"} >= 120 and equipment_inlet_temp_celsius{type="dry_dp"} < 140) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} IN.T 경고"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} IN.T 경고"
           description: "현재 IN.T {{ $value | printf \"%.1f\" }} celsius (경고 120, 알람 140)."
 
       - alert: dry_dp_inlet_temp_celsius_alarm
-        expr: equipment_inlet_temp_celsius{type="dry_dp"} >= 140
+        expr: (equipment_inlet_temp_celsius{type="dry_dp"} >= 140) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} IN.T 알람"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} IN.T 알람"
           description: "현재 IN.T {{ $value | printf \"%.1f\" }} celsius (알람 기준 140). 조치 필요."
 
       - alert: dry_dp_outlet_temp_celsius_warn
-        expr: equipment_outlet_temp_celsius{type="dry_dp"} >= 50 and equipment_outlet_temp_celsius{type="dry_dp"} < 60
+        expr: (equipment_outlet_temp_celsius{type="dry_dp"} >= 50 and equipment_outlet_temp_celsius{type="dry_dp"} < 60) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} OU.T 경고"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} OU.T 경고"
           description: "현재 OU.T {{ $value | printf \"%.1f\" }} celsius (경고 50, 알람 60)."
 
       - alert: dry_dp_outlet_temp_celsius_alarm
-        expr: equipment_outlet_temp_celsius{type="dry_dp"} >= 60
+        expr: (equipment_outlet_temp_celsius{type="dry_dp"} >= 60) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} OU.T 알람"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} OU.T 알람"
           description: "현재 OU.T {{ $value | printf \"%.1f\" }} celsius (알람 기준 60). 조치 필요."
 
       - alert: dry_dp_heater_temp_celsius_warn
-        expr: equipment_heater_temp_celsius{type="dry_dp"} >= 90
+        expr: (equipment_heater_temp_celsius{type="dry_dp"} >= 90) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} Heater 경고"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} Heater 경고"
           description: "현재 Heater {{ $value | printf \"%.1f\" }} celsius (경고 90)."
 
       - alert: dry_dp_out_gas_ppm_warn
-        expr: equipment_out_gas_ppm{type="dry_dp"} >= 5
+        expr: (equipment_out_gas_ppm{type="dry_dp"} >= 5) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이-DP {{ $labels.equipment }} OUT.Gas 경고"
+          summary: "{{ $labels.location }} 드라이-DP {{ $labels.equipment }} OUT.Gas 경고"
           description: "현재 OUT.Gas {{ $value | printf \"%.1f\" }} ppm (경고 5)."
 
       - alert: dry_inlet_pressure_torr_warn
-        expr: equipment_inlet_pressure_torr{type="dry"} >= 860 and equipment_inlet_pressure_torr{type="dry"} < 960
+        expr: (equipment_inlet_pressure_torr{type="dry"} >= 860 and equipment_inlet_pressure_torr{type="dry"} < 960) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이 {{ $labels.equipment }} IN.P 경고"
+          summary: "{{ $labels.location }} 드라이 {{ $labels.equipment }} IN.P 경고"
           description: "현재 IN.P {{ $value | printf \"%.1f\" }} torr (경고 860, 알람 960)."
 
       - alert: dry_inlet_pressure_torr_alarm
-        expr: equipment_inlet_pressure_torr{type="dry"} >= 960
+        expr: (equipment_inlet_pressure_torr{type="dry"} >= 960) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이 {{ $labels.equipment }} IN.P 알람"
+          summary: "{{ $labels.location }} 드라이 {{ $labels.equipment }} IN.P 알람"
           description: "현재 IN.P {{ $value | printf \"%.1f\" }} torr (알람 기준 960). 조치 필요."
 
       - alert: dry_exhaust_pressure_torr_warn
-        expr: equipment_exhaust_pressure_torr{type="dry"} >= 758 and equipment_exhaust_pressure_torr{type="dry"} < 759
+        expr: (equipment_exhaust_pressure_torr{type="dry"} >= 758 and equipment_exhaust_pressure_torr{type="dry"} < 759) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이 {{ $labels.equipment }} EX.P 경고"
+          summary: "{{ $labels.location }} 드라이 {{ $labels.equipment }} EX.P 경고"
           description: "현재 EX.P {{ $value | printf \"%.1f\" }} torr (경고 758, 알람 759)."
 
       - alert: dry_exhaust_pressure_torr_alarm
-        expr: equipment_exhaust_pressure_torr{type="dry"} >= 759
+        expr: (equipment_exhaust_pressure_torr{type="dry"} >= 759) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이 {{ $labels.equipment }} EX.P 알람"
+          summary: "{{ $labels.location }} 드라이 {{ $labels.equipment }} EX.P 알람"
           description: "현재 EX.P {{ $value | printf \"%.1f\" }} torr (알람 기준 759). 조치 필요."
 
       - alert: dry_outlet_temp_celsius_warn
-        expr: equipment_outlet_temp_celsius{type="dry"} >= 60 and equipment_outlet_temp_celsius{type="dry"} < 80
+        expr: (equipment_outlet_temp_celsius{type="dry"} >= 60 and equipment_outlet_temp_celsius{type="dry"} < 80) * on(equipment) group_left(location) equipment_info
         for: 20s
         labels:
           severity: warning
         annotations:
-          summary: "드라이 {{ $labels.equipment }} OU.T 경고"
+          summary: "{{ $labels.location }} 드라이 {{ $labels.equipment }} OU.T 경고"
           description: "현재 OU.T {{ $value | printf \"%.1f\" }} celsius (경고 60, 알람 80)."
 
       - alert: dry_outlet_temp_celsius_alarm
-        expr: equipment_outlet_temp_celsius{type="dry"} >= 80
+        expr: (equipment_outlet_temp_celsius{type="dry"} >= 80) * on(equipment) group_left(location) equipment_info
         for: 10s
         labels:
           severity: critical
         annotations:
-          summary: "드라이 {{ $labels.equipment }} OU.T 알람"
+          summary: "{{ $labels.location }} 드라이 {{ $labels.equipment }} OU.T 알람"
           description: "현재 OU.T {{ $value | printf \"%.1f\" }} celsius (알람 기준 80). 조치 필요."
 
+      - alert: EquipmentCommLost
+        expr: equipment_info unless on(equipment) equipment_running
+        for: 30s
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.location }} {{ $labels.equipment }} 연락 끊김"
+          description: "설비 목록에는 있는데 30초 넘게 데이터가 안 들어옵니다. 통신/연결 상태를 확인하세요. (알람이 못 오는 상태 자체를 감지)"
+
       - alert: MaintenanceOverdue
-        expr: (time() - equipment_last_maintenance_timestamp_seconds) / 86400 > 90
+        expr: ((time() - equipment_last_maintenance_timestamp_seconds) / 86400 > 90) * on(equipment) group_left(location) equipment_info
         for: 1m
         labels:
           severity: info
         annotations:
-          summary: "{{ $labels.equipment }} 정비 주기 초과"
+          summary: "{{ $labels.location }} {{ $labels.equipment }} 정비 주기 초과"
           description: "마지막 정비 후 {{ $value | printf \"%.0f\" }}일 경과 (기준 90일)."
 
       - alert: DataCollectionDown

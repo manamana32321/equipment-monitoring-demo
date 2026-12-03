@@ -48,7 +48,7 @@ docker compose up -d --build
 | 드라이-DP `dry_dp` | `dry_dp-01` ~ `dry_dp-02` | IN.P/EX.P(torr), IN.T/OU.T/Heater(℃), OUT.Gas(ppm) |
 | 드라이 `dry` | `dry-01` ~ `dry-02` | IN.P/EX.P(torr), IN.T/OU.T(℃) |
 
-정상 범위·경고·알람 기준은 전부 [simulator/spec.py](simulator/spec.py) 한 파일에 있다.
+위치(가짜)와 정상 범위·경고·알람 기준은 전부 [simulator/spec.py](simulator/spec.py) 한 파일에 있다.
 
 ## 고장 주입 (경보 확인용)
 
@@ -59,16 +59,36 @@ curl "http://localhost:8000/fault?equipment=burnwet-01&type=pressure"     # 압�
 curl "http://localhost:8000/fault?equipment=burnwet-02&type=temperature"  # 온도 상승 (burnwet, dry_dp, dry)
 curl "http://localhost:8000/fault?equipment=iforest-01&type=lowflow"      # 순환수 압력 저하 (iforest)
 curl "http://localhost:8000/fault?equipment=burnwet-03&type=stop"         # 정지: LNG 유량 0 (burnwet, iforest, hestia)
+curl "http://localhost:8000/fault?equipment=burnwet-02&type=comm"         # 통신 끊김: 이 설비 데이터가 아예 안 들어옴 → 30초 뒤 "연락 끊김"
 curl "http://localhost:8000/reset?equipment=burnwet-01"                   # 원래대로
 curl "http://localhost:8000/maintain?equipment=burnwet-01"                # 정비 완료 처리(정비일 갱신)
 ```
 
 압력·온도·유량 고장은 값이 5초마다 조금씩 밀려나서, 잠시 뒤 경고(warning)가 먼저 뜨고 이어서 알람(critical)이 뜬다.
 
+## 경보 종류
+
+| 경보 | 언제 |
+|---|---|
+| 센서별 경고/알람 | 값이 spec.py의 경고·알람 기준을 넘음 (예: `burnwet_inlet_pressure_torr_alarm`) |
+| 정지 | LNG 유량이 0 |
+| `EquipmentCommLost` 연락 끊김 | 설비 대장(`equipment_info`)에는 있는데 30초 넘게 데이터가 안 들어옴 — **알람이 못 오는 상태 자체를 감지** |
+| `DataCollectionDown` 수집 끊김 | 수집 대상(simulator) 전체가 응답 없음 |
+| `MaintenanceOverdue` 정비 주기 초과 | 마지막 정비 후 90일 초과 (데모용으로 `burnwet-01`은 처음부터 초과) |
+
+모든 설비 경보 문구 앞에는 위치(층·베이·챔버, 가짜)가 붙는다. 예: `2층 10베이 A챔버 번(BURNWET) burnwet-01 인렛 압력 알람`.
+
+## 대시보드 맨 위
+
+- 가동 중 설비 수 / 연락 끊김 설비 수 / 발생 중 경보 수·목록(위치 포함)
+- 설비 상태 타일: 설비마다 가동(초록) · 정지(빨강) · 연락 끊김(보라)과 위치
+- 가동률: 설비별 최근 1시간·24시간 동안 가동 상태였던 비율(%)
+
 ## 메트릭
 
 `equipment_<센서>{equipment="burnwet-01", type="burnwet"}` 형태. 예: `equipment_inlet_pressure_torr`, `equipment_lng_flow_lpm`.
-그 밖에 `equipment_running`(1=가동, 0=정지), `equipment_last_maintenance_timestamp_seconds`(마지막 정비 시각).
+그 밖에 `equipment_running`(1=가동, 0=정지), `equipment_last_maintenance_timestamp_seconds`(마지막 정비 시각),
+`equipment_info{equipment, type, location}`(설비 대장. 통신이 끊겨도 계속 나옴 → 연락 끊김 판단 기준).
 
 ## 값·기준 바꾸기
 
