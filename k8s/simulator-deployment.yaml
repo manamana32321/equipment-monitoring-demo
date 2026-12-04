@@ -30,6 +30,8 @@ spec:
           env:
             - name: PYTHONDONTWRITEBYTECODE
               value: "1"
+            - name: ALERTMANAGER_URL
+              value: http://alertmanager:9093
           resources:
             requests:
               cpu: 10m

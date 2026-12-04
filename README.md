@@ -55,6 +55,7 @@ docker compose up -d --build
 브라우저 주소창에 넣거나 `curl`로 호출한다.
 
 ```bash
+curl "http://localhost:8000/testalert?equipment=burnwet-01&kind=pressure"  # 시연용: 즉시 테스트 알림 발송(해당 알림 1분 뒤 자동 해제)
 curl "http://localhost:8000/fault?equipment=burnwet-01&type=pressure"     # 압력 상승 → 경고 → 알람
 curl "http://localhost:8000/fault?equipment=burnwet-02&type=temperature"  # 온도 상승 (burnwet, dry_dp, dry)
 curl "http://localhost:8000/fault?equipment=iforest-01&type=lowflow"      # 순환수 압력 저하 (iforest)
@@ -65,6 +66,10 @@ curl "http://localhost:8000/maintain?equipment=burnwet-01"                # 정�
 ```
 
 압력·온도·유량 고장은 값이 5초마다 조금씩 밀려나서, 잠시 뒤 경고(warning)가 먼저 뜨고 이어서 알람(critical)이 뜬다.
+
+### 시연용 즉시 알림 (`/testalert`)
+
+발표 중 알람을 기다리지 않도록, `/testalert`는 Alertmanager로 알림을 **바로** 보낸다(Prometheus의 경보 대기 시간 없이, 약 10초 뒤 Discord 도착 — group_wait). 실제 값은 바꾸지 않으며 알림은 약 1분 뒤 자동 해제된다. `kind`는 압력/온도/유량/정지/연락 끊김 중 하나. 설비를 "지금 장애가 났다고 가정"하고 알림이 어떻게 오는지 보여줄 때 쓴다.
 
 ## 경보 종류
 

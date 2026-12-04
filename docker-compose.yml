@@ -1,6 +1,8 @@
 services:
   simulator:
     build: ./simulator
+    environment:
+      ALERTMANAGER_URL: http://alertmanager:9093
     ports:
       - "8000:8000"
     restart: unless-stopped
