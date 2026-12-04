@@ -1,0 +1,62 @@
+# Mobile demo control page (served at /control on the dashboard host).
+# Same image as the simulator, different entrypoint; proxies button presses to the simulator Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: demo-control
+  labels:
+    app.kubernetes.io/name: demo-control
+    app.kubernetes.io/part-of: scrubber-demo
+    app.kubernetes.io/component: control
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: demo-control
+      app.kubernetes.io/part-of: scrubber-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: demo-control
+        app.kubernetes.io/part-of: scrubber-demo
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: control
+          image: ghcr.io/manamana32321/equipment-monitoring-demo:latest
+          imagePullPolicy: Always
+          command: ["python", "-u", "control.py"]
+          ports:
+            - containerPort: 8080
+              name: http
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: SIMULATOR_URL
+              value: http://simulator:8000
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]

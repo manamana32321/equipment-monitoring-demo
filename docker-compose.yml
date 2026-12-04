@@ -7,6 +7,17 @@ services:
       - "8000:8000"
     restart: unless-stopped
 
+  control:
+    build: ./simulator
+    command: ["python", "-u", "control.py"]
+    environment:
+      SIMULATOR_URL: http://simulator:8000
+    ports:
+      - "8080:8080"
+    depends_on:
+      - simulator
+    restart: unless-stopped
+
   prometheus:
     image: prom/prometheus:v3.16.0
     volumes:

@@ -30,6 +30,7 @@ docker compose up -d --build
 | Prometheus (경보 상태: Alerts 탭) | http://localhost:9090 |
 | Alertmanager | http://localhost:9093 |
 | simulator (설비 목록·사용법) | http://localhost:8000 |
+| 시연 조작 페이지 (휴대폰용 버튼) | http://localhost:8080/control |
 
 종료: `docker compose down`
 
@@ -71,6 +72,16 @@ curl "http://localhost:8000/maintain?equipment=burnwet-01"                # 정�
 
 발표 중 알람을 기다리지 않도록, `/testalert`는 Alertmanager로 알림을 **바로** 보낸다(Prometheus의 경보 대기 시간 없이, 약 10초 뒤 Discord 도착 — group_wait). 실제 값은 바꾸지 않으며 알림은 약 1분 뒤 자동 해제된다. `kind`는 압력/온도/유량/정지/연락 끊김 중 하나. 설비를 "지금 장애가 났다고 가정"하고 알림이 어떻게 오는지 보여줄 때 쓴다.
 
+### 휴대폰 조작 페이지 (`/control`)
+
+위 주소들을 외우지 않아도 되게, 설비마다 버튼이 있는 페이지. 홈랩에서는 대시보드와 같은 주소 뒤에 `/control`을 붙여 들어간다(같은 로그인).
+
+- 보라 버튼: 시연 알림 바로 보내기 (`/testalert`)
+- 주황 버튼: 고장 흉내 시작 (`/fault`)
+- 초록 버튼: 원래대로 (`/reset`)
+
+시뮬레이터와 같은 이미지로 `control.py`를 따로 띄우고, 버튼을 누르면 시뮬레이터로 그대로 전달한다. 설비 종류별 버튼은 spec.py에서 자동으로 정해진다.
+
 ## 경보 종류
 
 | 경보 | 언제 |
@@ -106,7 +117,7 @@ rules.yml·대시보드 JSON은 생성물이라 직접 고치지 않는다.
 ## 구조
 
 ```
-simulator/            가짜 설비 (Python). spec.py = 설비·센서·기준의 단일 원천
+simulator/            가짜 설비 (Python). spec.py = 설비·센서·기준의 단일 원천, control.py = 휴대폰 조작 페이지
 scripts/generate.py   spec.py → 경보 규칙 + 대시보드 생성
 prometheus/           수집 설정(prometheus.yml), 경보 규칙(rules.yml)
 alertmanager/         경보 전달 설정 (Discord), secret/ = 웹훅 주소(git 제외)

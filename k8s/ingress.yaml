@@ -15,6 +15,14 @@ spec:
     - host: scrubber-demo.json-server.win
       http:
         paths:
+          # Mobile demo control page (same login gate as the dashboard)
+          - path: /control
+            pathType: Prefix
+            backend:
+              service:
+                name: demo-control
+                port:
+                  number: 8080
           - path: /
             pathType: Prefix
             backend:

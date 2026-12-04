@@ -11,6 +11,8 @@ resources:
   - k8s/alertmanager-sealedsecret.yaml
   - k8s/grafana-deployment.yaml
   - k8s/grafana-service.yaml
+  - k8s/control-deployment.yaml
+  - k8s/control-service.yaml
   - k8s/ingress.yaml
 
 configMapGenerator:
