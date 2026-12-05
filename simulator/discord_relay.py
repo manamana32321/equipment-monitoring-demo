@@ -88,7 +88,13 @@ def send_typing():
         with urllib.request.urlopen(req, timeout=5) as r:
             log("typing ->", r.status)
     except Exception as e:  # cosmetic only; never let it affect the relay
-        log("typing failed:", e)
+        body = ""
+        if hasattr(e, "read"):  # HTTPError: show Discord/Cloudflare's reason
+            try:
+                body = e.read()[:300].decode(errors="replace").strip()
+            except Exception:
+                pass
+        log("typing failed:", e, body)
 
 
 class Typer:
