@@ -37,6 +37,8 @@ spec:
               value: "1"
             - name: DISCORD_CHANNEL_ID
               value: "1540220813993840664"
+            - name: QUIET_SECONDS
+              value: "5"
             - name: DISCORD_TOKEN
               valueFrom:
                 secretKeyRef:
