@@ -14,6 +14,7 @@ resources:
   - k8s/control-deployment.yaml
   - k8s/control-service.yaml
   - k8s/discord-relay-sealedsecret.yaml
+  - k8s/discord-relay-webhook-sealedsecret.yaml
   - k8s/discord-relay-deployment.yaml
   - k8s/ingress.yaml
 
