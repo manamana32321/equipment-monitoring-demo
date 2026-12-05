@@ -80,7 +80,10 @@ class Batcher:
 
 def send_typing():
     req = urllib.request.Request(TYPING_URL, data=b"", method="POST",
-                                 headers={"Authorization": f"Bot {TOKEN}"})
+                                 headers={"Authorization": f"Bot {TOKEN}",
+                                          # Discord's edge rejects the default
+                                          # Python-urllib agent (403, code 1010)
+                                          "User-Agent": "DiscordBot (https://github.com/manamana32321/equipment-monitoring-demo, 1.0)"})
     try:
         with urllib.request.urlopen(req, timeout=5) as r:
             log("typing ->", r.status)
