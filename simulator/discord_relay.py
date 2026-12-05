@@ -11,9 +11,11 @@ Env:
   QUIET_SECONDS       fire after this long without a new message (default 15)
   MAX_WAIT_SECONDS    never hold a burst longer than this (default 45)
 
-While a reply is pending the bot shows "is typing..." in the channel: from the
-first human message, refreshed every TYPING_EVERY seconds, until the bot itself
-posts there or TYPING_CAP seconds pass after the last human message.
+While a reply is pending the bot shows "is typing..." in the channel: from a
+human message that @mentions the bot (the bot only answers those), refreshed
+every TYPING_EVERY seconds, until the bot itself posts there or TYPING_CAP
+seconds pass after the last such message. Unmentioned messages still fire the
+webhook (the bot side filters) but never start or extend the indicator.
 """
 import asyncio
 import json
@@ -122,6 +124,16 @@ class Typer:
         log("typing stopped (cap)")
 
 
+def mentions_me(d, me):
+    """True if the message @mentions the bot (mentions array, or <@id> in content)."""
+    if not me:
+        return False
+    if any(u.get("id") == me for u in d.get("mentions") or []):
+        return True
+    content = d.get("content") or ""
+    return f"<@{me}>" in content or f"<@!{me}>" in content
+
+
 def fire(count, last_id):
     body = {"source": "discord", "channel_id": CHANNEL, "message_id": last_id, "count": count}
     if not WEBHOOK:
@@ -168,8 +180,11 @@ async def session(batcher, typer):
                     if author.get("id") == me:
                         typer.stop()
                     elif not author.get("bot"):
-                        log("message", d["id"], "from", author.get("id"))
-                        typer.start()
+                        mentioned = mentions_me(d, me)
+                        log("message", d["id"], "from", author.get("id"),
+                            "(mention)" if mentioned else "")
+                        if mentioned:
+                            typer.start()
                         batcher.add(d["id"])
                 elif op == 1:
                     await ws.send(json.dumps({"op": 1, "d": seq}))
