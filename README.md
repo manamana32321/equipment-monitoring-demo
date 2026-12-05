@@ -117,7 +117,7 @@ rules.yml·대시보드 JSON은 생성물이라 직접 고치지 않는다.
 ## 구조
 
 ```
-simulator/            가짜 설비 (Python). spec.py = 설비·센서·기준의 단일 원천, control.py = 휴대폰 조작 페이지
+simulator/            가짜 설비 (Python). spec.py = 설비·센서·기준의 단일 원천, control.py = 휴대폰 조작 페이지, discord_relay.py = 디스코드 글 → 봇 깨우기(홈랩 전용)
 scripts/generate.py   spec.py → 경보 규칙 + 대시보드 생성
 prometheus/           수집 설정(prometheus.yml), 경보 규칙(rules.yml)
 alertmanager/         경보 전달 설정 (Discord), secret/ = 웹훅 주소(git 제외)

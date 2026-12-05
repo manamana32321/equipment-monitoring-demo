@@ -13,6 +13,8 @@ resources:
   - k8s/grafana-service.yaml
   - k8s/control-deployment.yaml
   - k8s/control-service.yaml
+  - k8s/discord-relay-sealedsecret.yaml
+  - k8s/discord-relay-deployment.yaml
   - k8s/ingress.yaml
 
 configMapGenerator:

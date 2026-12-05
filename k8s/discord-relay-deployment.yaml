@@ -1,0 +1,65 @@
+# Discord #일반 → bot wake-up relay.
+# Listens to the channel over the Discord Gateway and POSTs the bot's automation
+# webhook when a person writes, so the bot answers right away instead of polling.
+# The webhook URL is a separate secret (scrubber-demo-discord-relay-webhook, key url),
+# optional: without it the relay only logs.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: discord-relay
+  labels:
+    app.kubernetes.io/name: discord-relay
+    app.kubernetes.io/part-of: scrubber-demo
+    app.kubernetes.io/component: relay
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: discord-relay
+      app.kubernetes.io/part-of: scrubber-demo
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: discord-relay
+        app.kubernetes.io/part-of: scrubber-demo
+    spec:
+      nodeSelector:
+        kubernetes.io/arch: amd64
+      containers:
+        - name: relay
+          image: ghcr.io/manamana32321/equipment-monitoring-demo:latest
+          imagePullPolicy: Always
+          command: ["python", "-u", "discord_relay.py"]
+          env:
+            - name: PYTHONDONTWRITEBYTECODE
+              value: "1"
+            - name: DISCORD_CHANNEL_ID
+              value: "1540220813993840664"
+            - name: DISCORD_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: scrubber-demo-discord-relay
+                  key: token
+            - name: RELAY_WEBHOOK_URL
+              valueFrom:
+                secretKeyRef:
+                  name: scrubber-demo-discord-relay-webhook
+                  key: url
+                  optional: true
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 96Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
